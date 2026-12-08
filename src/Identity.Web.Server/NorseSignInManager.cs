@@ -25,7 +25,7 @@ namespace Norse.Identity.Web.Server;
 ///     <see cref="IsTwoFactorClientRememberedAsync" /> -- every seam ASP.NET Core Identity's
 ///     sign-in/sign-out/two-factor paths are actually known to route a raw cookie write (or a first cookie
 ///     authenticate) through, confirmed one at a time by decompiling the real installed assembly (ilspycmd over
-///     <c>Microsoft.AspNetCore.Identity</c> 11.0.0-rc.3, 2026-10-26) rather than assumed -- to detect when the
+///     <c>Microsoft.AspNetCore.Identity</c> 11.0.0, re-verified 2026-12-08) rather than assumed -- to detect when the
 ///     caller is an already-established Blazor Server interactive circuit (<c>Context.Response.HasStarted</c>):
 ///     cookie writes are impossible there, not merely inconvenient, and so is the first authenticate of a cookie
 ///     scheme (<c>CookieAuthenticationHandler.InitializeHandlerAsync</c> registers <c>Response.OnStarting</c>,
@@ -36,7 +36,7 @@ namespace Norse.Identity.Web.Server;
 ///     back. Every other call path (WASM/MAUI over gRPC-Web, any static-SSR request) is a real, distinct HTTP
 ///     request with <c>Response.HasStarted == false</c> and behaves exactly as the unmodified base class would.
 ///     <see cref="RefreshSignInAsync" /> funnels through
-///     <see cref="SignInWithClaimsAsync(NorseUser, AuthenticationProperties?, IEnumerable{Claim})" /> (decompiled RC3), and its
+///     <see cref="SignInWithClaimsAsync(NorseUser, AuthenticationProperties?, IEnumerable{Claim})" /> (decompiled 11.0.0 RTM), and its
 ///     override only tracks the refresh depth the stamp point reads.
 ///     This list has grown by exactly this kind of gap before -- <see cref="SignInOrTwoFactorAsync" /> shipped
 ///     uncovered at first -- so treat "every seam" as a standing claim to re-verify, not a settled fact, the
@@ -248,7 +248,7 @@ public sealed partial class NorseSignInManager(
 	}
 
 	// T3-18 (Buvy): the platform's second factor never depends on the provider's. The base three-argument overload
-	// (decompiled RC3, 2026-10-28) forwards here with bypassTwoFactor: false, so it stays legal.
+	// (decompiled 11.0.0 RTM, re-verified 2026-12-08) forwards here with bypassTwoFactor: false, so it stays legal.
 	/// <summary>
 	///     Signs in with an external login, always through the second factor: a caller asking to bypass it is a
 	///     programming error, refused before any lookup.
@@ -260,7 +260,7 @@ public sealed partial class NorseSignInManager(
 			throw new InvalidOperationException("External login requires the second factor; it is never bypassed.") :
 			base.ExternalLoginSignInAsync(loginProvider, providerKey, isPersistent, bypassTwoFactor);
 
-	// The base class's own 2FA-required branch (decompiled RC3) stores the user in private state and writes
+	// The base class's own 2FA-required branch (decompiled 11.0.0 RTM) stores the user in private state and writes
 	// the partial two-factor cookie via a raw Context.SignInAsync(TwoFactorUserIdScheme, ...) call that funnels
 	// through no overridable seam -- on an established circuit that throws before TwoFactorRequired is ever
 	// returned. Neither the private state nor the cookie is reachable from here, so the challenge leaves as a
@@ -370,10 +370,11 @@ public sealed partial class NorseSignInManager(
 			Refused(SignInResult.Failed);
 	}
 
-	// The base's MakePasskeyCreationOptionsAsync/PerformPasskeyAttestationAsync (decompiled RC3, 2026-10-28) park the
-	// handler's attestation state in the partial two-factor cookie (TwoFactorUserIdScheme) -- a cookie write a circuit
-	// cannot make, and the cookie is never written on this platform. The state rides the ceremony instead, protected
-	// under its own purpose for the handler's AuthenticatorTimeout, and the handler itself is called directly.
+	// The base's MakePasskeyCreationOptionsAsync/PerformPasskeyAttestationAsync (decompiled 11.0.0 RTM, re-verified
+	// 2026-12-08) park the handler's attestation state in the partial two-factor cookie (TwoFactorUserIdScheme) -- a
+	// cookie write a circuit cannot make, and the cookie is never written on this platform. The state rides the ceremony
+	// instead, protected under its own purpose for the handler's AuthenticatorTimeout, and the handler itself is called
+	// directly.
 	/// <summary>
 	///     Begins a passkey registration for <paramref name="user" />: the handler's creation options, and its
 	///     attestation state protected under <see cref="PasskeyAttestationPurpose" /> for
@@ -453,7 +454,7 @@ public sealed partial class NorseSignInManager(
 			_assertionProtector.Protect(state, passkeyOptions.Value.AuthenticatorTimeout));
 	}
 
-	// The reproduction of the base's PasskeySignInAsync (decompiled RC3, task 4.6 F6) over the protected state instead of
+	// The reproduction of the base's PasskeySignInAsync (decompiled 11.0.0 RTM, task 4.6 F6) over the protected state instead of
 	// the partial two-factor cookie: the assertion, PreSignInCheck, AddOrUpdatePasskeyAsync (the sign-count update the
 	// handler prepared), then SignInOrTwoFactorAsync with the recorded bypassTwoFactor: true -- a user-verified passkey
 	// (UV is enforced in the handler, T3-33) is itself a multi-factor credential. As in the base, no lockout reset and no
@@ -555,7 +556,7 @@ public sealed partial class NorseSignInManager(
 	// The base authenticates TwoFactorRememberMeScheme through the cookie handler, whose first use on a request
 	// registers Response.OnStarting -- impossible once the response has started. On a circuit the cookie is read
 	// without the handler instead: the same ticket format, the same three checks the handler and its
-	// TwoFactorSecurityStampValidator make (decompiled RC3: expiry against the cookie options' clock, the name
+	// TwoFactorSecurityStampValidator make (decompiled 11.0.0 RTM: expiry against the cookie options' clock, the name
 	// claim against the user id, and the stamp claim only once the ticket is older than
 	// SecurityStampValidatorOptions.ValidationInterval), and no write of any kind. The base's own password step
 	// (CheckPasswordSignInCoreAsync) calls this virtual too, so it is the one seam covering both.
@@ -652,10 +653,10 @@ public sealed partial class NorseSignInManager(
 		return (user, challenge);
 	}
 
-	// The reproduction of the base's private DoTwoFactorSignInAsync (decompiled RC3, 2026-10-26). The base gates
-	// completion on a successful lockout reset -- its protected ResetLockout throws a framework-private
-	// IdentityResultException that a private ResetLockoutWithResult catches, neither usable from here -- so
-	// the reset is called directly: on this store it can answer IndeterminateOutcome with no exception, and a
+	// The reproduction of the base's private DoTwoFactorSignInAsync (decompiled 11.0.0 RTM, re-verified 2026-12-08).
+	// The base gates completion on a successful lockout reset -- its protected ResetLockout throws a
+	// framework-private IdentityResultException that a private ResetLockoutWithResult catches, neither usable from
+	// here -- so the reset is called directly: on this store it can answer IndeterminateOutcome with no exception, and a
 	// sign-in must not be issued over it. The base also signs out TwoFactorUserIdScheme; that cookie is never
 	// written on this platform, so that sign-out is dropped. The external-scheme sign-out is kept only while the
 	// response can still write (a backstop: see the class doc), and the registration check mirrors the base's
@@ -724,7 +725,7 @@ public sealed partial class NorseSignInManager(
 	static ChallengeSignInResult Refused(SignInResult result) =>
 		new(result, string.Empty);
 
-	// The complete principal the base's internal StoreRememberClient builds (decompiled RC3): the name claim
+	// The complete principal the base's internal StoreRememberClient builds (decompiled 11.0.0 RTM): the name claim
 	// IsTwoFactorClientRememberedAsync compares, and the security-stamp claim TwoFactorSecurityStampValidator
 	// reads once the cookie is older than SecurityStampValidatorOptions.ValidationInterval -- a principal
 	// without it is a cookie the validator rejects on its first run. The direct path still delegates to the

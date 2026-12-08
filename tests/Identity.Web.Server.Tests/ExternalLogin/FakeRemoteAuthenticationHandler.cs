@@ -56,7 +56,7 @@ sealed class FakeRemoteAuthenticationHandler(
 
 		// The id token the test chose, its claims on the principal under their own names in the case-sensitive identity
 		// the OIDC handler builds (inbound mapping off), and the one production OnTokenValidated every OIDC scheme runs,
-		// handed the token as the RC3 handler hands it: a JwtSecurityToken over the same bytes.
+		// handed the token as the 11.0.0 handler hands it: a JwtSecurityToken over the same bytes.
 		JsonWebToken idToken = new("""{"alg":"none"}""", Request.Query["payload"].ToString());
 		TokenValidatedContext validated = new(Context, Scheme, new OpenIdConnectOptions(),
 			new(new CaseSensitiveClaimsIdentity(idToken.Claims, Scheme.Name)), properties)

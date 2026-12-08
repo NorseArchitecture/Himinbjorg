@@ -35,7 +35,7 @@ static class IdTokenVariants
 
 	/// <summary>
 	///     Claim names a case-insensitive lookup reads as <see cref="System.Security.Claims.ClaimTypes.NameIdentifier" />,
-	///     which RC3's <c>GetExternalLoginInfoAsync</c> takes as the provider key ahead of <c>sub</c>.
+	///     which 11.0.0's <c>GetExternalLoginInfoAsync</c> takes as the provider key ahead of <c>sub</c>.
 	/// </summary>
 	public static TheoryData<string> ForgedNameIdentifiers =>
 		new()

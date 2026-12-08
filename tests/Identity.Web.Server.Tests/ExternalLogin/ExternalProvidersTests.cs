@@ -114,7 +114,7 @@ public sealed class ExternalProvidersTests
 		properties.Items[ExternalProviders.VerifiedEmailItem].ShouldBe(recorded);
 	}
 
-	// RC3 GetExternalLoginInfoAsync keys the login on the first ClaimTypes.NameIdentifier ahead of sub. The OIDC handler's
+	// 11.0.0's GetExternalLoginInfoAsync keys the login on the first ClaimTypes.NameIdentifier ahead of sub. The OIDC handler's
 	// identity matches claim types ordinally, but the external cookie round-trips into a plain ClaimsIdentity, which
 	// ignores case: every spelling goes, from every identity, and the one key left is the token's sub.
 	[Theory]
@@ -247,7 +247,7 @@ public sealed class ExternalProvidersTests
 		context.Result.ShouldNotBeNull().Failure.ShouldNotBeNull();
 	}
 
-	// M2: an encrypted id token. The RC3 handler hands the event JwtSecurityTokenConverter.Convert(the validated
+	// M2: an encrypted id token. The 11.0.0 handler hands the event JwtSecurityTokenConverter.Convert(the validated
 	// JsonWebToken), whose InnerToken is the decrypted JWS; the outer token's RawData is the JWE, which carries no
 	// readable claims. Built and validated here exactly as the handler does, with no provider.
 	[Fact]

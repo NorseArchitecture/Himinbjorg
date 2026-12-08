@@ -680,9 +680,10 @@ public abstract class AuthorizeEndpointSuite(IdentityFixture fixture)
 	}
 
 	// I1: ASP.NET merges a case-variant spelling and the exact one into one key, every value kept, and the merged key's
-	// spelling is the framework's to choose (RC3 keeps the later one here: max_age=0&MAX_AGE=999 reaches OpenIddict as MAX_AGE
-	// alone, so max_age reads absent). The endpoint refuses any variant spelling, so the cookie is never judged without it.
-	// Both orders are pinned by the theory below; these two are the downgrade orders observed on RC3.
+	// spelling is the framework's to choose (11.0.0 keeps the later one for the query: max_age=0&MAX_AGE=999 reaches
+	// OpenIddict as MAX_AGE alone, so max_age reads absent). The endpoint refuses any variant spelling, so the cookie is
+	// never judged without it.
+	// Both orders are pinned by the theory below; these two are the downgrade orders observed on 11.0.0.
 	[Fact(SkipUnless = nameof(IsTestable), Skip = UntestableReason)]
 	protected async Task A_variant_spelled_max_age_never_drops_the_requirement()
 	{
@@ -713,7 +714,8 @@ public abstract class AuthorizeEndpointSuite(IdentityFixture fixture)
 	/// <summary>
 	///     Every parameter the endpoint reads, by its exact name, with an upper-case variant before it, after it, or in its
 	///     place: which spelling the merged key keeps is the framework's to decide, so every order is pinned. Every row is a
-	///     GET but one: a POST reads the form only, whose keys merge the same way, so one posted row pins that source too.
+	///     GET but one: a POST reads the form only, whose keys merge ignoring case too (under the earlier spelling), so one
+	///     posted row pins that source too.
 	/// </summary>
 	public static TheoryData<string, string, bool> ReadParameterVariants
 	{
@@ -728,7 +730,8 @@ public abstract class AuthorizeEndpointSuite(IdentityFixture fixture)
 				foreach (var arrangement in (string[])["variant-first", "variant-second", "variant-only"])
 					data.Add(name, arrangement, false);
 
-			// max_age=0 then MAX_AGE=0: the order RC3's merge resolved to the later spelling, the I1 bypass, by form.
+			// max_age=0 then MAX_AGE=0, by form: 11.0.0 merges it under the earlier spelling, max_age, with two values,
+			// and it is still refused.
 			data.Add(Parameters.MaxAge, "variant-second", true);
 			return data;
 		}

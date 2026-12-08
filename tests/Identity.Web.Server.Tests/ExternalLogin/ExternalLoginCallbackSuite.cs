@@ -400,7 +400,7 @@ public abstract partial class ExternalLoginCallbackSuite : IAsyncDisposable
 		_emails.Links.ShouldBeEmpty();
 	}
 
-	// RC3's GetExternalLoginInfoAsync takes the provider key from the first ClaimTypes.NameIdentifier, matched ignoring
+	// 11.0.0's GetExternalLoginInfoAsync takes the provider key from the first ClaimTypes.NameIdentifier, matched ignoring
 	// case once the external cookie round-trips, ahead of sub: a token claim spelled like it never names the login.
 	[Theory]
 	[MemberData(nameof(IdTokenVariants.ForgedNameIdentifiers), MemberType = typeof(IdTokenVariants))]

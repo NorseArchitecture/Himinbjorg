@@ -178,7 +178,7 @@ public static partial class ExternalProviders
 	///     Decides both things the external ticket takes from the validated id token, never from the claim set: the
 	///     vouched-for email (<see cref="RecordVerifiedEmail(JsonWebToken, AuthenticationProperties)" />) and the provider
 	///     key (<see cref="BindProviderKey" />); a token without exactly one <c>sub</c> fails the remote sign-in, which
-	///     <see cref="RedirectRemoteFailure" /> sends to the fixed remote error. The RC3 handler hands the event a
+	///     <see cref="RedirectRemoteFailure" /> sends to the fixed remote error. The 11.0.0 handler hands the event a
 	///     <see cref="JwtSecurityToken" /> converted from the validated <see cref="JsonWebToken" />'s encoded token (its
 	///     decrypted inner token when encrypted), so the same bytes are read back as a <see cref="JsonWebToken" />;
 	///     nothing is re-validated.
@@ -246,7 +246,7 @@ public static partial class ExternalProviders
 	}
 
 	/// <summary>
-	///     The one decision on the external login's provider key. RC3 <c>GetExternalLoginInfoAsync</c> keys the login on
+	///     The one decision on the external login's provider key. 11.0.0's <c>GetExternalLoginInfoAsync</c> keys the login on
 	///     the principal's first <see cref="ClaimTypes.NameIdentifier" /> ahead of <c>sub</c>, and once the external
 	///     cookie round-trips into plain identities that lookup ignores case, so a token claim spelled like it would
 	///     name the login. Every claim of that type, in any casing, leaves every identity, and exactly one is added from

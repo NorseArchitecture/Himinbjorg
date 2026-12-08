@@ -17,7 +17,7 @@ namespace Norse.Identity.Web.Server.Passkeys;
 /// </summary>
 /// <remarks>
 ///     Review Focus 2: B posting a ceremony started for A is refused by the binding. A replayed attestation is
-///     refused by the handler itself, which answers an already-registered credential as a failure (decompiled RC3),
+///     refused by the handler itself, which answers an already-registered credential as a failure (decompiled 11.0.0 RTM),
 ///     so it never reaches the save.
 /// </remarks>
 /// <param name="caller">Resolves the calling user from the principal.</param>

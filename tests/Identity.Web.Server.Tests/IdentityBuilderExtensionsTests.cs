@@ -58,7 +58,7 @@ public sealed class IdentityBuilderExtensionsTests
 	}
 
 	/// <summary>
-	///     T3-33: without user verification a PIN-less key is possession only. The option is pinned explicitly (RC3's
+	///     T3-33: without user verification a PIN-less key is possession only. The option is pinned explicitly (11.0.0's
 	///     default happens to agree), and the real handler's creation and request options carry it to the browser.
 	/// </summary>
 	[Fact]

@@ -30,8 +30,8 @@ namespace Norse.Identity.Web.Server.OpenIddict;
 ///     <para>
 ///         <b>One source.</b> Every decision reads OpenIddict's request parameters, never <c>Request.Query</c> or the form:
 ///         OpenIddict builds the request from the query (GET) or the form (POST), whose keys ASP.NET Core merges ignoring
-///         case (every value kept, under one spelling: RC3 keeps the later one), and stores them under ordinal names, a
-///         repeated name as an array.
+///         case (every value kept, under one spelling: 11.0.0 keeps the later spelling for the query and the earlier one
+///         for the form), and stores them under ordinal names, a repeated name as an array.
 ///     </para>
 ///     <para>
 ///         <b>Ambiguity is refused, never resolved</b> (<c>invalid_request</c>, before a marker is minted): OpenIddict reads a
@@ -265,9 +265,10 @@ static class OpenIddictAuthorizeEndpoint
 
 	/// <summary>
 	///     A singular parameter that is repeated, or spelled in any other case than its exact name (I1). The framework merges a
-	///     variant spelling and the exact one into one key, every value kept, under a spelling of its choosing (RC3 keeps the
-	///     later one), so <c>max_age=0&amp;MAX_AGE=999</c> would otherwise read as no <c>max_age</c> at all. The merged key is all
-	///     the parameter set preserves, which is enough: any variant spelling, beside or instead of the exact one, is refused.
+	///     variant spelling and the exact one into one key, every value kept, under a spelling of its choosing (11.0.0 keeps the
+	///     later one for the query and the earlier one for the form), so <c>max_age=0&amp;MAX_AGE=999</c> would otherwise read
+	///     as no <c>max_age</c> at all. The merged key is all the parameter set preserves, which is enough: any variant
+	///     spelling, beside or instead of the exact one, is refused.
 	/// </summary>
 	static bool IsAmbiguous(List<KeyValuePair<string, StringValues>> parameters) =>
 		parameters.Any(static parameter =>

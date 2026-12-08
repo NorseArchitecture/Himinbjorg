@@ -118,7 +118,7 @@ public sealed class NorseSignInManagerTests
 	}
 
 	// The real, unmodified SignInManager<TUser>.SignInOrTwoFactorAsync (ilspycmd decompile of the installed
-	// Microsoft.AspNetCore.Identity assembly, .NET 11 RC3, 2026-10-26) writes the partial two-factor cookie via
+	// Microsoft.AspNetCore.Identity assembly, 11.0.0, re-verified 2026-12-08) writes the partial two-factor cookie via
 	// a raw Context.SignInAsync(TwoFactorUserIdScheme, ...) call that funnels through no overridable seam at
 	// all. On an established circuit that throws before SignInResult.TwoFactorRequired is ever returned --
 	// the reason NorseSignInManager carries the challenge as a token instead of a cookie.
@@ -185,7 +185,7 @@ public sealed class NorseSignInManagerTests
 		await harness.UserManager.DidNotReceiveWithAnyArgs().FindByLoginAsync(default!, default!);
 	}
 
-	// The base three-argument overload (decompiled RC3, 2026-10-28) forwards to the four-argument one with
+	// The base three-argument overload (decompiled 11.0.0 RTM, re-verified 2026-12-08) forwards to the four-argument one with
 	// bypassTwoFactor: false, so it stays legal and still asks for the challenge.
 	[Fact]
 	async Task The_three_argument_external_sign_in_still_requires_the_challenge()
@@ -1205,7 +1205,7 @@ public sealed class NorseSignInManagerTests
 		await harness.UserManager.DidNotReceiveWithAnyArgs().AddOrUpdatePasskeyAsync(default!, default!);
 	}
 
-	// The recorded base value (decompiled RC3, task 4.6 F6) is bypassTwoFactor: true, ruled binding: a user-verified
+	// The recorded base value (decompiled 11.0.0 RTM, task 4.6 F6) is bypassTwoFactor: true, ruled binding: a user-verified
 	// passkey is itself a multi-factor credential. The harness user has two-factor enabled and no remembered client.
 	[Fact]
 	async Task A_two_factor_account_follows_the_recorded_bypass()
