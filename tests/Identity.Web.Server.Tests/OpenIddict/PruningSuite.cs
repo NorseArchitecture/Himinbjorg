@@ -1,27 +1,25 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 using Norse.Identity.EntityFramework;
-using Norse.Identity.Web.Server.OpenIddict;
+using OpenIddict.Abstractions;
+using OpenIddict.Core;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Norse.Identity.Web.Server.Tests.OpenIddict;
 
 /// <summary>
-///     The OpenIddict pruner against a real database (2026-10-29 OpenIddict spec §5.6, §10 item 14; plan Task 4.8), once
-///     per provider: one run of the production <see cref="OpenIddictPruningService" />, over the production composition's
-///     managers and Norse stores, removes what OpenIddict's own <c>PruneAsync</c> semantics name past
-///     <see cref="OpenIddictPruningOptions.MinimumAge" /> and keeps everything else.
+///     OpenIddict's own pruning against a real database, once per provider: one pass of what its background service runs
+///     (each manager's <c>PruneAsync</c> in its order, tokens then authorizations then sessions, at each kind's
+///     <c>Minimum*Lifespan</c> from the production composition's options), over the production managers and Norse stores,
+///     removes what OpenIddict's semantics name and keeps everything else.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The order is the foreign keys': <c>tokens</c> reference <c>sessions</c> and <c>authorizations</c>, and
-///         <c>sessions</c> reference <c>authorizations</c>, every one without a cascade. A session's prune skips any
-///         session a token still references, and an authorization's skips any a token references but not one a session
-///         references, so pruning authorizations before sessions would fail on the session's key. One run removing a whole
-///         chain proves the order.
+///         The schema is what makes that order work: <c>tokens</c> reference <c>sessions</c> and <c>authorizations</c>
+///         without a cascade, and a session's link to its authorization cascades. OpenIddict prunes an authorization once
+///         no token references it, without looking at its sessions, and prunes authorizations before sessions, so a
+///         non-cascading session link would fail the authorization prune's whole batch on every run.
 ///     </para>
 ///     <para>
 ///         Test methods are <see langword="protected" /> for the reason <see cref="TemporalIdentityVersioningSuite" />
@@ -35,8 +33,6 @@ public abstract class PruningSuite(IdentityFixture fixture)
 	/// <summary>The skip reason for a host that cannot run the provider's container.</summary>
 	protected const string UntestableReason = "Requires a running Docker daemon on a host other than Windows on ARM.";
 
-	static readonly TimeSpan _minimumAge = TimeSpan.FromDays(14);
-
 	/// <summary>
 	///     The <c>SkipUnless</c> gate. True here, which is right for Postgres; a provider class whose container a
 	///     host cannot run hides it with its own.
@@ -45,14 +41,14 @@ public abstract class PruningSuite(IdentityFixture fixture)
 
 	static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-	/// <summary>Past the minimum age.</summary>
+	/// <summary>Past every minimum lifespan.</summary>
 	static DateTime Old => DateTime.UtcNow.AddDays(-30);
 
-	/// <summary>Inside the minimum age.</summary>
+	/// <summary>Inside every minimum lifespan.</summary>
 	static DateTime Recent => DateTime.UtcNow.AddDays(-1);
 
 	[Fact(SkipUnless = nameof(IsTestable), Skip = UntestableReason)]
-	protected async Task Prunes_tokens_then_sessions_then_authorizations_past_minimum_age()
+	protected async Task Prunes_a_dead_chain_in_OpenIddicts_order()
 	{
 		fixture.SkipUnlessAvailable();
 		NorseOpenIddictAuthorization revoked = Authorization(Old, Statuses.Revoked, AuthorizationTypes.Permanent),
@@ -62,10 +58,26 @@ public abstract class PruningSuite(IdentityFixture fixture)
 			expired = Token(Old, Statuses.Valid, DateTime.UtcNow.AddDays(-1));
 		await SeedAsync(revoked, adHoc, session, redeemed, expired);
 
-		var log = await RunOnceAsync(new() { MinimumAge = _minimumAge });
+		await PruneOnceAsync();
 
-		log.ShouldNotContain(static record => record.Level >= LogLevel.Error);
 		(await RemainingAsync(revoked.Id, adHoc.Id, session.Id, redeemed.Id, expired.Id)).ShouldBeEmpty();
+	}
+
+	/// <summary>
+	///     The case a non-cascading session link fails: OpenIddict prunes the authorization while its session is still
+	///     valid, and before it ever prunes sessions. The cascade takes the session with it.
+	/// </summary>
+	[Fact(SkipUnless = nameof(IsTestable), Skip = UntestableReason)]
+	protected async Task A_pruned_authorization_takes_its_live_session_with_it()
+	{
+		fixture.SkipUnlessAvailable();
+		var revoked = Authorization(Old, Statuses.Revoked, AuthorizationTypes.Permanent);
+		var session = Session(Old, Statuses.Valid, revoked.Id);
+		await SeedAsync(revoked, session);
+
+		await PruneOnceAsync();
+
+		(await RemainingAsync(revoked.Id, session.Id)).ShouldBeEmpty();
 	}
 
 	[Fact(SkipUnless = nameof(IsTestable), Skip = UntestableReason)]
@@ -81,9 +93,8 @@ public abstract class PruningSuite(IdentityFixture fixture)
 		await SeedAsync(permanent, recentAuthorization, live, recentSession, unexpired, recentToken);
 		Guid[] seeded = [permanent.Id, recentAuthorization.Id, live.Id, recentSession.Id, unexpired.Id, recentToken.Id];
 
-		var log = await RunOnceAsync(new() { MinimumAge = _minimumAge });
+		await PruneOnceAsync();
 
-		log.ShouldNotContain(static record => record.Level >= LogLevel.Error);
 		(await RemainingAsync(seeded)).ShouldBe(seeded, ignoreOrder: true);
 	}
 
@@ -95,7 +106,7 @@ public abstract class PruningSuite(IdentityFixture fixture)
 		var token = Token(Old, Statuses.Valid, DateTime.UtcNow.AddDays(1), session: session.Id);
 		await SeedAsync(session, token);
 
-		await RunOnceAsync(new() { MinimumAge = _minimumAge });
+		await PruneOnceAsync();
 
 		(await RemainingAsync(session.Id, token.Id)).ShouldBe([session.Id, token.Id], ignoreOrder: true);
 
@@ -104,52 +115,29 @@ public abstract class PruningSuite(IdentityFixture fixture)
 			.Where(t => t.Id == token.Id)
 			.ExecuteUpdateAsync(static setters => setters.SetProperty(static t => t.Status, Statuses.Revoked), Cancellation)).ShouldBe(1);
 
-		await RunOnceAsync(new() { MinimumAge = _minimumAge });
+		await PruneOnceAsync();
 
 		(await RemainingAsync(session.Id, token.Id)).ShouldBeEmpty();
 	}
 
-	[Fact(SkipUnless = nameof(IsTestable), Skip = UntestableReason)]
-	protected async Task Disabled_prunes_nothing()
-	{
-		fixture.SkipUnlessAvailable();
-		var authorization = Authorization(Old, Statuses.Revoked, AuthorizationTypes.Permanent);
-		var session = Session(Old, Statuses.Revoked, authorization.Id);
-		var token = Token(Old, Statuses.Redeemed, DateTime.UtcNow.AddDays(-1), authorization.Id, session.Id);
-		await SeedAsync(authorization, session, token);
-		Guid[] seeded = [authorization.Id, session.Id, token.Id];
-
-		var log = await RunOnceAsync(new() { Enabled = false, MinimumAge = _minimumAge });
-
-		log.ShouldHaveSingleItem().Level.ShouldBe(LogLevel.Information);
-		(await RemainingAsync(seeded)).ShouldBe(seeded, ignoreOrder: true);
-	}
-
 	/// <summary>
-	///     Starts a pruner over the fixture's production services, waits for its first run (or, disabled, its exit) and
-	///     stops it.
+	///     One pass of OpenIddict's background service: tokens, then authorizations, then sessions, each at
+	///     <c>now − Minimum*Lifespan</c> read from the production options. Unlike the service, an exception is not
+	///     swallowed, so a failed prune fails the fact.
 	/// </summary>
-	/// <returns>Everything the run logged.</returns>
-	async Task<IReadOnlyList<FakeLogRecord>> RunOnceAsync(OpenIddictPruningOptions options)
+	async Task PruneOnceAsync()
 	{
 		using var scope = fixture.CreateOwnedScope();
-		FakeLogger<OpenIddictPruningService> logger = new();
-		using OpenIddictPruningService service = new(scope.ServiceProvider.GetRequiredService<IServiceScopeFactory>(),
-			Options.Create(options), logger, TimeProvider.System);
-		await service.StartAsync(Cancellation);
-		using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation))
-		{
-			timeout.CancelAfter(TimeSpan.FromSeconds(60));
-			while (!service.ExecuteTask.ShouldNotBeNull().IsCompleted && !logger.Collector.GetSnapshot().Any(IsRunEnd))
-				await Task.Delay(TimeSpan.FromMilliseconds(5), timeout.Token);
-		}
+		var services = scope.ServiceProvider;
+		var options = services.GetRequiredService<IOptionsMonitor<OpenIddictCoreOptions>>().CurrentValue;
+		var now = options.TimeProvider.GetUtcNow();
 
-		await service.StopAsync(CancellationToken.None);
-		return logger.Collector.GetSnapshot();
-
-		static bool IsRunEnd(FakeLogRecord record) =>
-			record.Id.Id is OpenIddictPruningService.RunEventId or OpenIddictPruningService.FailureEventId
-				or OpenIddictPruningService.StepFailedEventId;
+		await services.GetRequiredService<IOpenIddictTokenManager>()
+			.PruneAsync(now - options.MinimumTokenLifespan, Cancellation);
+		await services.GetRequiredService<IOpenIddictAuthorizationManager>()
+			.PruneAsync(now - options.MinimumAuthorizationLifespan, Cancellation);
+		await services.GetRequiredService<IOpenIddictSessionManager>()
+			.PruneAsync(now - options.MinimumSessionLifespan, Cancellation);
 	}
 
 	async Task SeedAsync(params object[] entities)

@@ -34,7 +34,7 @@ public abstract class PipelinePremiseSuite(IdentityFixture fixture)
 	protected const string UntestableReason = "Requires a running Docker daemon on a host other than Windows on ARM.";
 
 	/// <summary>Yggdrasil's pin; moving it is a deliberate act, so a float past it fails on purpose.</summary>
-	const string PinnedVersion = "8.0.0-preview.4";
+	const string PinnedVersion = "8.0.0-preview.8";
 
 	/// <summary>One type from each OpenIddict assembly the realm composes, so each is loaded before it is read.</summary>
 	static readonly Type[] _openIddictAssemblies =

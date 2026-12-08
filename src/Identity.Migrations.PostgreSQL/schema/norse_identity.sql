@@ -698,7 +698,7 @@ CREATE TABLE sessions (
     subject character varying(400),
     CONSTRAINT pk_sessions PRIMARY KEY (id),
     CONSTRAINT fk_sessions_applications_application_id FOREIGN KEY (application_id) REFERENCES applications (id),
-    CONSTRAINT fk_sessions_authorizations_authorization_id FOREIGN KEY (authorization_id) REFERENCES authorizations (id)
+    CONSTRAINT fk_sessions_authorizations_authorization_id FOREIGN KEY (authorization_id) REFERENCES authorizations (id) ON DELETE CASCADE
 );
 
 

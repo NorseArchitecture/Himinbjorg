@@ -9,8 +9,8 @@
 		<NorseRef Include="Infrastructure.Web.Server">
 			<Repo>Midgard</Repo>
 		</NorseRef>
-		<PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.*-*" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.*-*" />
+		<PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.*" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.*" />
 		<PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" Version="*" />
 		<PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="*" />
 		<PackageReference Include="OpenTelemetry.Exporter.InMemory" Version="*" />

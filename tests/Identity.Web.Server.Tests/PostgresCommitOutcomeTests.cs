@@ -2,7 +2,7 @@
 namespace Norse.Identity.Web.Server.Tests;
 
 /// <summary>
-///     <see cref="CommitOutcomeSuite" /> over <c>postgres:19rc1</c>, plus the PostgreSQL-only commit boundary: a failed
+///     <see cref="CommitOutcomeSuite" /> over <c>postgres:19</c>, plus the PostgreSQL-only commit boundary: a failed
 ///     commit on a path without a stamp marker is resolved by <c>pg_xact_status</c>, never by a rollback probe, because a
 ///     <c>ROLLBACK</c> with no transaction in progress is only a warning there.
 /// </summary>

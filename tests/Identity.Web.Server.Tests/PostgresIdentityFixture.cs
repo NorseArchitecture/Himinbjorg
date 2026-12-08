@@ -9,13 +9,13 @@ using Testcontainers.PostgreSql;
 namespace Norse.Identity.Web.Server.Tests;
 
 /// <summary>
-///     The real-Postgres <see cref="IdentityFixture" />: a <c>postgres:19rc1</c> container migrated through the
+///     The real-Postgres <see cref="IdentityFixture" />: a <c>postgres:19</c> container migrated through the
 ///     checked-in Postgres <c>InitialCreate</c>. Shared through <see cref="PostgresTestGroup" />; see the base's
 ///     remark for why exactly one instance may ever exist per process.
 /// </summary>
 public sealed class PostgresIdentityFixture : IdentityFixture
 {
-	readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:19rc1")
+	readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:19")
 		.WithDatabase("norse_identity")
 		.Build();
 

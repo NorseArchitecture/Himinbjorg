@@ -13,15 +13,15 @@ using Norse.Identity.EntityFramework;
 namespace Norse.Identity.Migrations.SqlServer.Migrations;
 
 [DbContext(typeof(NorseIdentityDbContext))]
-[Migration("20261030043157_InitialCreate")]
-partial class _20261030043157_InitialCreate
+[Migration("20261208201808_InitialCreate")]
+partial class _20261208201808_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0-rc.3.26522.148")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -884,7 +884,8 @@ partial class _20261030043157_InitialCreate
 
                 b.HasOne("Norse.Identity.EntityFramework.NorseOpenIddictAuthorization", "Authorization")
                     .WithMany("Sessions")
-                    .HasForeignKey("AuthorizationId");
+                    .HasForeignKey("AuthorizationId")
+                    .OnDelete(DeleteBehavior.Cascade);
 
                 b.Navigation("Application");
 

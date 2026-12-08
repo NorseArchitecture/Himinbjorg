@@ -246,7 +246,7 @@ CREATE TABLE [Sessions] (
     [Subject] nvarchar(400) NULL,
     CONSTRAINT [PK_Sessions] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_Sessions_Applications_ApplicationId] FOREIGN KEY ([ApplicationId]) REFERENCES [Applications] ([Id]),
-    CONSTRAINT [FK_Sessions_Authorizations_AuthorizationId] FOREIGN KEY ([AuthorizationId]) REFERENCES [Authorizations] ([Id])
+    CONSTRAINT [FK_Sessions_Authorizations_AuthorizationId] FOREIGN KEY ([AuthorizationId]) REFERENCES [Authorizations] ([Id]) ON DELETE CASCADE
 );
 GO
 

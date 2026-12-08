@@ -68,7 +68,7 @@ public sealed class IdentityOutcomeMapTests
 				.Where(static f => f.IsLiteral)
 				.Select(static f => (string)f.GetRawConstantValue()!)
 		];
-		describerCodes.Length.ShouldBe(22, "the pinned describer (11.0.0-rc.3) answers 22 codes");
+		describerCodes.Length.ShouldBe(22, "the pinned describer (11.0) answers 22 codes");
 
 		string[] everyCode = [.. describerCodes, .. norseCodes];
 		everyCode.ShouldBeUnique();
