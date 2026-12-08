@@ -13,15 +13,15 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Norse.Identity.Migrations.PostgreSQL.Migrations;
 
 [DbContext(typeof(NorseIdentityDbContext))]
-[Migration("20261030043152_InitialCreate")]
-partial class _20261030043152_InitialCreate
+[Migration("20261208201803_InitialCreate")]
+partial class _20261208201803_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
-            .HasAnnotation("ProductVersion", "11.0.0-rc.3.26522.148")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -882,6 +882,7 @@ partial class _20261030043152_InitialCreate
                 b.HasOne("Norse.Identity.EntityFramework.NorseOpenIddictAuthorization", "Authorization")
                     .WithMany("Sessions")
                     .HasForeignKey("AuthorizationId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .HasConstraintName("fk_sessions_authorizations_authorization_id");
 
                 b.Navigation("Application");

@@ -38,9 +38,12 @@ public sealed class NorseOpenIddictSession
 			.WithMany(static a => a.Sessions)
 			.HasForeignKey(static s => s.ApplicationId);
 
+		// Cascade: OpenIddict's automatic pruner deletes an authorization once it has no tokens, without looking at its
+		// sessions, so a pruned authorization takes its sessions with it rather than failing the prune's whole batch.
 		builder
 			.HasOne(static s => s.Authorization)
 			.WithMany(static a => a.Sessions)
-			.HasForeignKey(static s => s.AuthorizationId);
+			.HasForeignKey(static s => s.AuthorizationId)
+			.OnDelete(DeleteBehavior.Cascade);
 	}
 }

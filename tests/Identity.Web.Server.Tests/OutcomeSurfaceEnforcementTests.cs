@@ -111,7 +111,6 @@ public sealed class OutcomeSurfaceEnforcementTests
 			"Norse.Identity.Web.Server.OpenIddict.OpenIddictAuthorizeEndpoint",
 			"Norse.Identity.Web.Server.OpenIddictExchangeEndpoint",
 			"Norse.Identity.Web.Server.OpenIddict.GrantTermination",
-			"Norse.Identity.Web.Server.OpenIddict.OpenIddictPruningService",
 			"Microsoft.AspNetCore.Routing.ExternalLoginEndpointRouteBuilderExtensions"
 		];
 		doors.ShouldBeSubsetOf(viewCallers);

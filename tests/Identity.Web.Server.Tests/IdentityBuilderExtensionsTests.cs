@@ -184,4 +184,29 @@ public sealed class IdentityBuilderExtensionsTests
 			.ShouldContain(SuppressChallengeErrorDetails<OpenIddictValidationEvents.ProcessErrorContext>.Descriptor);
 		server.Handlers.Count(static handler => handler == EndGrantOnReuse.Descriptor).ShouldBe(1, "registered once");
 	}
+
+	/// <summary>
+	///     OpenIddict's automatic pruning is the only pruner, and stays on. Each kind's minimum lifespan must outlast the
+	///     refresh lifetime: a redeemed refresh token pruned while still replayable would turn reuse into an unknown token,
+	///     which the grant boundary cannot end.
+	/// </summary>
+	[Fact]
+	void OpenIddicts_automatic_pruning_runs_and_outlasts_the_refresh_lifetime()
+	{
+		ServiceCollection services = new();
+		using var certificate = IdentityTestCertificate.CreateFresh();
+		services.AddNorseIdentity(certificate);
+		using var provider = services.BuildServiceProvider();
+
+		var core = provider.GetRequiredService<IOptions<OpenIddictCoreOptions>>().Value;
+		var refreshLifetime = provider.GetRequiredService<IOptions<OpenIddictServerOptions>>().Value.RefreshTokenLifetime
+			.ShouldNotBeNull();
+
+		core.DisableAutomaticAuthorizationPruning.ShouldBeFalse();
+		core.DisableAutomaticSessionPruning.ShouldBeFalse();
+		core.DisableAutomaticTokenPruning.ShouldBeFalse();
+		core.MinimumTokenLifespan.ShouldBeGreaterThanOrEqualTo(refreshLifetime);
+		core.MinimumAuthorizationLifespan.ShouldBeGreaterThanOrEqualTo(refreshLifetime);
+		core.MinimumSessionLifespan.ShouldBeGreaterThanOrEqualTo(refreshLifetime);
+	}
 }

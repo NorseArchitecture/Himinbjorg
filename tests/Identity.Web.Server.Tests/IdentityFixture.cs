@@ -13,6 +13,7 @@ using Norse.Identity.Migrations;
 using Norse.Infrastructure.Backend.Keys;
 using Norse.Persistence.EntityFramework;
 using OpenIddict.Abstractions;
+using OpenIddict.Core;
 
 namespace Norse.Identity.Web.Server.Tests;
 
@@ -150,10 +151,15 @@ public abstract class IdentityFixture : IAsyncLifetime
 			throw new InvalidOperationException(UnavailableReason ?? "The fixture never started.");
 		// Required configuration (T3-27): the host is Production, where nothing supplies an issuer by default.
 		builder.Configuration["Identity:Authenticator:Issuer"] = "Norse";
-		// The production pruner stays off over the collection's shared database: a fact seeding old prunable rows must not
-		// lose them to a host's startup run. PruningSuite proves the pruner with instances of its own.
-		builder.Configuration["Identity:OpenIddict:Pruning:Enabled"] = "false";
 		builder.AddNorseAuthenticationService(Provider, "identity", certificate);
+		// OpenIddict's automatic pruning stays off over the collection's shared database: a fact seeding old prunable rows
+		// must not lose them to the host's background run. PruningSuite drives the same prunes itself.
+		builder.Services.Configure<OpenIddictCoreOptions>(static core =>
+		{
+			core.DisableAutomaticAuthorizationPruning = true;
+			core.DisableAutomaticSessionPruning = true;
+			core.DisableAutomaticTokenPruning = true;
+		});
 		builder.Services
 			// Neither AddNorseAuthenticationService nor AddNorseIdentity registers authorization
 			// services -- that's host-composition-root responsibility in production (Yggdrasil), and

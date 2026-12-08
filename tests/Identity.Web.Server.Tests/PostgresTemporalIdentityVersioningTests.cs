@@ -4,7 +4,7 @@ using Norse.Identity.EntityFramework;
 namespace Norse.Identity.Web.Server.Tests;
 
 /// <summary>
-///     <see cref="TemporalIdentityVersioningSuite" /> over <c>postgres:19rc1</c>: history in
+///     <see cref="TemporalIdentityVersioningSuite" /> over <c>postgres:19</c>: history in
 ///     <c>public.*_history</c>, the period a <c>tstzrange</c> named <c>system_period</c>.
 /// </summary>
 /// <param name="fixture">The shared real-Postgres, real-DI fixture.</param>

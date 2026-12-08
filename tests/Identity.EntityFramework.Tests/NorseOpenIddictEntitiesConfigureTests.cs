@@ -65,6 +65,21 @@ public sealed class NorseOpenIddictEntitiesConfigureTests
 			]);
 	}
 
+	/// <summary>
+	///     OpenIddict's automatic pruner deletes an authorization once it has no tokens, without looking at its sessions,
+	///     and prunes authorizations before sessions. A non-cascading session link would fail that delete for the whole
+	///     batch every run, so a pruned authorization takes its sessions with it.
+	/// </summary>
+	[Fact]
+	void Session_authorization_link_cascades_on_delete()
+	{
+		var entityType = BuildSessionModel().FindEntityType(typeof(NorseOpenIddictSession))!;
+
+		entityType.GetForeignKeys()
+			.Single(static fk => fk.Properties.Single().Name == nameof(NorseOpenIddictSession.AuthorizationId))
+			.DeleteBehavior.ShouldBe(DeleteBehavior.Cascade);
+	}
+
 	[Fact]
 	void Resource_Configure_bounds_Description_and_DisplayName()
 	{

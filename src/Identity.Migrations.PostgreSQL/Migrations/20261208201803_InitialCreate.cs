@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Norse.Identity.Migrations.PostgreSQL.Migrations;
 
 /// <inheritdoc />
-public partial class _20261030043152_InitialCreate : Migration
+public partial class _20261208201803_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -356,7 +356,8 @@ public partial class _20261030043152_InitialCreate : Migration
                     name: "fk_sessions_authorizations_authorization_id",
                     column: x => x.authorization_id,
                     principalTable: "authorizations",
-                    principalColumn: "id");
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.CreateTable(

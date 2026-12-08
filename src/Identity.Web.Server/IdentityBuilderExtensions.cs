@@ -1,12 +1,10 @@
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 using Norse.Abstractions.Components.Authorization;
 using Norse.Identity.EntityFramework;
 using Norse.Identity.Web.Server.OpenIddict;
 using OpenIddict.Abstractions;
-using OpenIddict.Server;
 
 namespace Norse.Identity.Web.Server;
 
@@ -134,21 +132,7 @@ static class IdentityBuilderExtensions
 					o.AddNorseErrorSuppression();
 					o.ValidateOnStart();
 				});
-
-			// Spec §5.6: nothing else removes OpenIddict's runtime rows. The minimum age's floor is the refresh lifetime the
-			// server above is configured with, read from its own options, never a copy of the constant.
-			services.AddOptions<OpenIddictPruningOptions>()
-				.BindConfiguration(OpenIddictPruningOptions.Section)
-				.Validate(static pruning => pruning.Interval > TimeSpan.Zero,
-					$"{OpenIddictPruningOptions.Section}:{nameof(OpenIddictPruningOptions.Interval)} must be positive.")
-				.Validate(static pruning => pruning.Interval <= OpenIddictPruningOptions.MaxInterval,
-					$"{OpenIddictPruningOptions.Section}:{nameof(OpenIddictPruningOptions.Interval)} must be at most {OpenIddictPruningOptions.MaxInterval}.")
-				.Validate<IOptions<OpenIddictServerOptions>>(
-					static (pruning, server) => server.Value.RefreshTokenLifetime is { } lifetime && pruning.MinimumAge >= lifetime,
-					$"{OpenIddictPruningOptions.Section}:{nameof(OpenIddictPruningOptions.MinimumAge)} must be at least the OpenIddict server's refresh token lifetime, which must be finite.")
-				.ValidateOnStart();
 			services.TryAddSingleton(TimeProvider.System);
-			services.AddHostedService<OpenIddictPruningService>();
 
 			return identityBuilder;
 		}

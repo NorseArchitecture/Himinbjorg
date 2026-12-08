@@ -137,14 +137,16 @@ public abstract class RevocationSuite(IdentityFixture fixture)
 
 	// §10.8 filters: an access token or an id token, at the revocation endpoint, the token endpoint or as the authorize
 	// endpoint's id_token_hint, is never EndGrantOnReuse's. Every entry of the grant is first made non-valid, so a missing
-	// filter would end it.
+	// filter would end it. Revoked, not redeemed: since 8.0.0-preview.7, OpenIddict's own ValidateTokenEntry revokes the
+	// authorization for any redeemed token it validates, access tokens included, a state OpenIddict itself never puts
+	// an access token in; a redeemed entry would prove OpenIddict's handler, not this filter.
 	[Fact(SkipUnless = nameof(IsTestable), Skip = UntestableReason)]
 	protected async Task End_grant_on_reuse_never_handles_access_tokens_or_id_token_hints()
 	{
 		fixture.SkipUnlessAvailable();
 		await using var host = await AuthorizeHost.StartAsync(fixture);
 		var grant = await SignInAsync(host);
-		await host.SetTokenStatusAsync(grant.Authorization, Statuses.Redeemed);
+		await host.SetTokenStatusAsync(grant.Authorization, Statuses.Revoked);
 
 		// Whatever OpenIddict answers each, it is OpenIddict's answer: only the grant's survival is asserted.
 		HttpResponseMessage[] answers =

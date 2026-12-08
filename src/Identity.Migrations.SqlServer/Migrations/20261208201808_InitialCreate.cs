@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Norse.Identity.Migrations.SqlServer.Migrations;
 
 /// <inheritdoc />
-public partial class _20261030043157_InitialCreate : Migration
+public partial class _20261208201808_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -411,7 +411,8 @@ public partial class _20261030043157_InitialCreate : Migration
                     name: "FK_Sessions_Authorizations_AuthorizationId",
                     column: x => x.AuthorizationId,
                     principalTable: "Authorizations",
-                    principalColumn: "Id");
+                    principalColumn: "Id",
+                    onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.CreateTable(
